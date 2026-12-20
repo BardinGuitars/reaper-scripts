@@ -1,5 +1,5 @@
 -- @description SSM_CompareProjects
--- @version 1.0
+-- @version 1.1
 -- @author @ssm_metalmix
 -- @about
 --   🔎 Сравнение открытых проектов REAPER (нужно минимум два, во вкладках).
@@ -14,6 +14,7 @@
 --   ☕ Boosty - https://boosty.to/boostbg
 --   🌐 VK - https://vk.ru/ssm_metalmix
 -- @changelog
+--   1.1 Добавленные и удалённые полосы Pro-Q 4 отображаются одной строкой
 --   + Релиз
 
 local r = reaper
@@ -410,7 +411,62 @@ local function compare_projects(all_data)
           end
         end
 
+        -- Pro-Q exposes default values for unused bands. Compare a newly
+        -- created/deleted band as a whole, not against those defaults.
+        local handled_bands = {}
+        if fxname:lower():find("pro%-q 4") then
+          local bands = {}
+          for _, pname in ipairs(all_param_names) do
+            local number, field = pname:match("^[Bb]and%s+(%d+)%s+(.+)$")
+            if number then
+              bands[number] = bands[number] or {}
+              bands[number][field:lower()] = pname
+            end
+          end
+          for number, fields in pairs(bands) do
+            local state_name = fields.used or fields["is used"]
+            if state_name and fields.frequency and fields.gain and fields.q then
+              local states, known, active_count = {}, true, 0
+              for pi = 1, n do
+                local p = fx_objs[pi] and fx_objs[pi].params[state_name]
+                local v = p and p.formatted:lower():match("^%s*(.-)%s*$")
+                if v == "used" or v == "on" or v == "yes" or v == "enabled" then
+                  states[pi], active_count = true, active_count + 1
+                  if not (fx_objs[pi].params[fields.gain] and fx_objs[pi].params[fields.frequency] and fx_objs[pi].params[fields.q]) then
+                    known = false
+                  end
+                elseif v == "unused" or v == "not used" or v == "off" or v == "no" or v == "disabled" then
+                  states[pi] = false
+                else
+                  known = false
+                end
+              end
+              if n == 2 and known and active_count == 1 then
+                local vals = {}
+                for pi = 1, n do
+                  if states[pi] then
+                    local params = fx_objs[pi].params
+                    vals[pi] = params[fields.gain].formatted .. " / " .. params[fields.frequency].formatted .. " / Q: " .. params[fields.q].formatted
+                  else
+                    vals[pi] = "unused"
+                  end
+                end
+                rows[#rows + 1] = {
+                  section = "PLUGINS", track = tname,
+                  param = fxname .. " | Band " .. number,
+                  values = vals, is_presence = false,
+                  short_name = meta.short_name, full_name = meta.full_name,
+                  param_only = "Band " .. number,
+                }
+                handled_bands[number] = true
+              end
+            end
+          end
+        end
+
         for _, pname in ipairs(all_param_names) do
+          local band_number = pname:match("^[Bb]and%s+(%d+)%s+")
+          if not handled_bands[band_number] then
           local vals = {}
           local non_empty = {}
           for pi = 1, n do
@@ -445,6 +501,7 @@ local function compare_projects(all_data)
               full_name = meta.full_name,
               param_only = pname,
             }
+          end
           end
         end
       end
