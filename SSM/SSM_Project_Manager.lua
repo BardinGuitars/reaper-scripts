@@ -1,5 +1,5 @@
 -- @description SSM_Project_Manager
--- @version 3.12
+-- @version 3.13
 -- @author @ssm_metalmix
 -- @about
 --   🗂 Менеджер проектов: недавние (Recent projects) и все проекты из ваших
@@ -58,6 +58,7 @@
 --   📱 Telegram Channel - https://t.me/bardinssm
 --   💬 Telegram - https://t.me/ssm_metalmix
 -- @changelog
+--   3.13 Новая компоновка: панель действий сверху, поиск над списком, компактная строка состояния.
 --   3.12 Обновлён интерфейс: сдержанная сине-серая палитра и более просторная панель проекта.
 --   3.11 «Добавить папку…»: открывается полноценное окно выбора папки Windows (проводник с адресной строкой и деревом папок, растягивается) вместо маленького дерева. Если окно не показалось - старый выбор.
 --   3.10 Украшения: градиентный фон, свечение вокруг активных элементов и главных кнопок, эквалайзер в боковой панели; отключаются галочкой в «Настройках» (по умолчанию включены).
@@ -125,7 +126,7 @@ local TITLE = "SSM Project Manager" .. (script_version() and (" " .. script_vers
 local WIN_W, WIN_H = 1300, 820
 local MIN_W, MIN_H = 1180, 640
 local SIDE_W = 236 -- боковая панель: источники и фильтры
-local HEAD_H, FOOT_H, ROW_H = 92, 112, 36
+local HEAD_H, FOOT_H, ROW_H = 100, 86, 36
 local EXT_SECTION = "SSM_ProjectManager"
 local OLD_EXT_SECTION = "SSM_RecentCleanup" -- настройки прежнего названия скрипта
 local COLS_H = 32 -- строка заголовков колонок
@@ -1564,7 +1565,7 @@ end
 
 local function page_rows()
   -- видимая высота списка: окно минус шапка, три строки управления, заголовки колонок, панель проекта и подвал
-  local list_h = gfx.h - (HEAD_H + 12 + 36 + 10 + 34 + 12 + COLS_H) - 8 - FOOT_H
+  local list_h = gfx.h - (HEAD_H + 60 + 36 + 10 + 34 + 12 + COLS_H) - 8 - FOOT_H
   return math.max(1, math.floor(list_h / ROW_H))
 end
 
@@ -1900,13 +1901,13 @@ local function geometry(w, h)
   -- шапка: три кнопки справа и поле поиска между названием и ними
   g.hb_w = 86
   g.hb_x0 = w - 14 - 3 * g.hb_w
-  g.search_x, g.search_y, g.search_h = SIDE_W + g.pad, 24, 44
-  g.lang_w, g.lang_h, g.lang_y = 34, 26, 34                  -- кнопки языка RU / EN
+  g.search_x, g.search_y, g.search_h = g.main_x, HEAD_H + 8, 40
+  g.lang_w, g.lang_h, g.lang_y = 34, 26, 11                  -- кнопки языка RU / EN
   g.lang_x1 = g.hb_x0 - 12 - 2 * g.lang_w - 6
   g.lang_x2 = g.lang_x1 + g.lang_w + 6
-  g.search_w = g.lang_x1 - 16 - g.search_x
+  g.search_w = g.main_w
   -- основная область: сортировка, фильтры-кнопки, заголовки колонок, список
-  g.sort_y, g.sort_h = HEAD_H + 12, 36
+  g.sort_y, g.sort_h = HEAD_H + 60, 36
   g.chip_y, g.chip_h = g.sort_y + g.sort_h + 10, 34
   g.cols_y = g.chip_y + g.chip_h + 12
   g.list_y = g.cols_y + COLS_H
@@ -1937,7 +1938,7 @@ local function geometry(w, h)
   g.fil_dd_y0 = g.fil_toggle_y + 42
   g.fil_dd_step, g.fil_dd_h = 40, 32
   -- подвал
-  g.by, g.bh, g.gap = g.foot_y + 54, 48, 10
+  g.by, g.bh, g.gap = 53, 36, 8
   g.col_opt_y, g.col_opt_step = g.foot_y - 224, 150 -- окно «Папки»: ряд галочек «Колонки списка»; шаг по x
   g.midi_pc_y, g.midi_ch_y = g.foot_y - 160, g.foot_y - 130 -- галочки «Fix MIDI Program Change» и «MIDI-ноты в канал 1»
   g.close_opt_y = g.foot_y - 190                   -- окно «Папки»: галочка «Закрывать менеджер после открытия»
@@ -2209,21 +2210,17 @@ local function draw()
   fill_bg(0, 0, w, HEAD_H)
   set_color(col.border); gfx.rect(0, HEAD_H - 1, w, 1, 1)
   if deco then set_color(col.accent, 0.55); gfx.rect(0, HEAD_H - 1, w, 1, 1); set_color(col.accent, 0.18); gfx.rect(0, HEAD_H, w, 2, 1) end
-  icon("folder", 36, 46, 38, col.accent)
+  icon("folder", 27, 24, 25, col.accent)
   local n_shown = filters_active() and #view or #items
-  gfx.setfont(2, "Arial", 26, "b")
-  draw_text("Проекты", 70, 22, col.text)
+  gfx.setfont(2, "Arial", 20, "b")
+  draw_text("Проекты", 48, 12, col.text)
   local tw_title = mstr("Проекты")
-  draw_text(tostring(n_shown), 70 + tw_title + 14, 22, col.accent_text)
+  draw_text(tostring(n_shown), 48 + tw_title + 10, 12, col.accent_text)
   gfx.setfont(1, "Arial", F_SMALL)
   local sub
   if filters_active() then sub = string.format("(найдено %d из %d, не найдено: %d)", #view, #items, count_missing())
   else sub = string.format("(не найдено: %d)", count_missing()) end
-  draw_text(sub, 70, 56, col.dim)
-  if not has_js_stat then
-    gfx.setfont(1, "Arial", 13)
-    draw_text("Дата изменения: нужен js_ReaScriptAPI", 70, 74, col.dim)
-  end
+  draw_text(sub, 48, 34, col.dim)
 
   -- строка поиска: ввод идёт сюда всегда (см. loop), справа кнопка очистки
   do
@@ -2262,13 +2259,12 @@ local function draw()
     }
     for i, b in ipairs(specs) do
       local x = G.hb_x0 + (i - 1) * G.hb_w
-      local hov = mouse_in(x, 12, G.hb_w, 66)
-      if hov then rrect(x + 2, 12, G.hb_w - 4, 66, 8, col.btn_hover) end
+      local hov = mouse_in(x, 5, G.hb_w, 44)
+      if hov then rrect(x + 2, 5, G.hb_w - 4, 44, 6, col.btn_hover) end
       local fg = b.active and col.accent_text or col.text
-      icon(b.ic, x + G.hb_w / 2, 36, 22, fg)
+      icon(b.ic, x + 12, 24, 16, fg)
       gfx.setfont(1, "Arial", F_SMALL)
-      draw_text(b.label, x + (G.hb_w - mstr(b.label)) / 2, 56, fg)
-      if i > 1 then set_color(col.border); gfx.rect(x, 22, 1, 46, 1) end
+      draw_text(b.label, x + 24, 16, fg)
       if hov and click then head_click = b.id end
     end
   end
