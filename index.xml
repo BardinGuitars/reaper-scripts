@@ -184,6 +184,17 @@
       <metadata>
         <description>SSM_CompareProjects</description>
       </metadata>
+      <version name="1.2" author="@ssm_metalmix">
+<changelog>
+<![CDATA[
+1.2 В ячейках отчёта после add выводится имя добавленного плагина.
+1.1 Добавленные и удалённые полосы Pro-Q 4 отображаются одной строкой
++ Релиз
+]]>
+</changelog>
+        <!-- Ставится в: REAPER/Scripts/SSM/SSM_CompareProjects.lua -->
+        <source main="main" file="../SSM_CompareProjects.lua">https://raw.githubusercontent.com/BardinGuitars/reaper-scripts/refs/heads/main/SSM/SSM_CompareProjects.lua</source>
+      </version>
       <version name="1.1" author="@ssm_metalmix">
 <changelog>
 <![CDATA[

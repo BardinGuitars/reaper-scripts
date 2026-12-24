@@ -1,5 +1,5 @@
 -- @description SSM_CompareProjects
--- @version 1.1
+-- @version 1.2
 -- @author @ssm_metalmix
 -- @about
 --   🔎 Сравнение открытых проектов REAPER (нужно минимум два, во вкладках).
@@ -14,6 +14,7 @@
 --   ☕ Boosty - https://boosty.to/boostbg
 --   🌐 VK - https://vk.ru/ssm_metalmix
 -- @changelog
+--   1.2 В ячейках отчёта после add выводится имя добавленного плагина.
 --   1.1 Добавленные и удалённые полосы Pro-Q 4 отображаются одной строкой
 --   + Релиз
 
@@ -834,7 +835,8 @@ local function write_html(filename, project_names, rows, all_track_names)
           elseif val == "MISSING" then
             display = '<span class="missing">MISSING</span>'
           elseif val == "add" then
-            display = '<span class="add">add</span>'
+            local label = is_presence and ("add · " .. (row.short_name or row.param)) or "add"
+            display = '<span class="add">' .. esc(label) .. '</span>'
           end
           f:write('<td class="' .. cell_class .. '">' .. display .. '</td>\n')
         end
